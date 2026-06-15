@@ -27,18 +27,38 @@ export default function KecamatanMapPage() {
       Object.entries(kecamatanMap).forEach(([name, info]: [string, any]) => {
         const marker = L.marker([info.lat, info.lon]).addTo(newMap);
         marker.bindPopup(`
-          <div class="font-sans">
-            <h3 class="font-bold text-sm">${name}</h3>
+          <div class="font-sans text-xs">
+            <h3 class="font-bold text-sm mb-1">${name}</h3>
             <button 
-              onclick="window.location.href='/api/kecamatan/fetch?adm4=${info.adm4}'" 
-              class="bg-blue-500 text-white text-xs px-2 py-1 rounded mt-2"
+              id="btn-${info.adm4}"
+              class="bg-blue-500 text-white px-2 py-1 rounded"
             >
               Lihat Cuaca
             </button>
+            <div id="data-${info.adm4}" class="mt-2 text-gray-700"></div>
           </div>
         `);
+        marker.on('popupopen', () => {
+            const btn = document.getElementById(`btn-${info.adm4}`);
+            btn?.addEventListener('click', async () => {
+                const container = document.getElementById(`data-${info.adm4}`);
+                if (container) container.innerHTML = "Memuat...";
+                try {
+                    const res = await fetch(`/api/kecamatan/fetch?adm4=${info.adm4}`);
+                    const data = await res.json();
+                    const cuaca = data.data[0].cuaca[0][0];
+                    if (container) {
+                        container.innerHTML = `
+                            <p>Suhu: ${cuaca.t}°C</p>
+                            <p>Cuaca: ${cuaca.weather_desc}</p>
+                        `;
+                    }
+                } catch(e) {
+                    if (container) container.innerHTML = "Gagal memuat data.";
+                }
+            });
+        });
       });
-      
       setMapReady(true);
       return () => newMap.remove();
     });
